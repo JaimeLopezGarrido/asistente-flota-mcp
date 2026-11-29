@@ -163,15 +163,12 @@ def consultar_politica(politica_id: str) -> dict:
 
 
 def buscar_manual(consulta: str) -> dict:
-    """Busca en el manual del cliente (RAG) y devuelve los fragmentos con su página para citarla."""
-    from rag.buscar import buscar
+    """RAG como herramienta: el modelo decide cuándo buscar; devuelve evidencia citable con [pág. N]."""
+    from rag import citas, recuperar
 
     if not isinstance(consulta, str) or not consulta.strip():
         raise ErrorHerramienta('consulta tiene que ser un texto con lo que querés buscar')
-    fragmentos = [{'pagina': f['pagina'], 'seccion': f['seccion'], 'texto': f['texto']} for f in buscar(consulta)]
-    if not fragmentos:
-        return {'fragmentos': [], 'aviso': 'No encontré nada sobre eso en el manual.'}
-    return {'fragmentos': fragmentos}
+    return citas.evidencia(recuperar.recuperar(consulta))
 
 
 def preparar_reserva(
@@ -282,8 +279,10 @@ HERRAMIENTAS = [
         'buscar_manual',
         'Busca en el manual del cliente procedimientos y condiciones que no están en P1 a P10: pinchaduras, '
         'accidentes, robo, multas, seguro y franquicia, devolución y tolerancia, entrega en el hotel, '
-        'conductores adicionales, sillas para bebé, manejo en ripio. Devuelve fragmentos con su página.',
-        {'consulta': {'type': 'string', 'description': 'Qué buscar, en pocas palabras. Ej: qué hacer si pincho'}},
+        'conductores adicionales, sillas para bebé, manejo en ripio. Devuelve fragmentos con su cita '
+        '[pág. N] lista para copiar, o encontrado false si el manual no lo cubre. No la uses para '
+        'saludos, precios ni disponibilidad: para eso están las otras herramientas.',
+        {'consulta': {'type': 'string', 'description': 'Qué buscar, en pocas palabras. Ej: pinchadura rueda de auxilio'}},
         ['consulta'],
     ),
     _herramienta(

@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.13.0 · 2026-11-27
+
+- buscar_manual como herramienta de RAG agéntico (L11): el agente decide cuándo buscar. Usa Qdrant local con umbral si está indexado y la búsqueda híbrida si no (la demo de Vercel sigue con la híbrida).
+- Evidencia citable (rag/citas.py): cada fragmento llega con su cita [pág. N]; sin evidencia, encontrado false y pedido explícito de no responder de memoria.
+- Verificación de citas en código (asistente/atencion.py), en los caminos de políticas y del agente: una cita a una página que no se recuperó se reemplaza por una negativa honesta y deriva a una persona.
+- python -m rag.recuperar muestra lo que recibe el agente; scripts.atender muestra herramientas y fuentes.
+- 11 tests nuevos sin red y ADR 0014.
+
 ## 0.12.0 · 2026-11-25
 
 - Base vectorial local (L10, rag/vectorial.py): los 21 fragmentos del manual en Qdrant (modo local, sin servidor), con payload de página, sección, texto, fuente y modelo.

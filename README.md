@@ -30,7 +30,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Explicar con números por qué encuentra cada parte del manual: embeddings y similitud coseno a mano, con un modelo en la nube (Gemini) o local (EmbeddingGemma)
 - ✓ Leer PDFs armados como los reales (encabezados, pies de página, secciones que cruzan páginas y tablas) y comparar estrategias de chunking con metadatos de página y sección
 - ✓ Guardar el manual en una base vectorial local (Qdrant) y mostrar los fragmentos más parecidos con página, sección y puntaje, con filtros por metadatos
-- Próximamente: RAG más profundo (L11 a L13), memoria (L14) y aprobación humana (L15)
+- ✓ Buscar en el manual solo cuando hace falta (el agente decide), citar cada dato con [pág. N], verificar en código que la página citada se haya recuperado y decir que no lo encuentra si no hay evidencia
+- Próximamente: RAG más profundo (L12 y L13), memoria (L14) y aprobación humana (L15)
 
 ## Arquitectura
 
@@ -50,7 +51,9 @@ flowchart LR
   CR --> RR[(SQLite: reservas pendientes, borradores y conversaciones)]
   T --> D[(datos/flota.json y datos/politicas.md)]
   I[rag.ingesta: datos/manual/indice.json] --> V[(Qdrant local: base vectorial, L10)]
-  V -.->|se conecta al agente en L11| T
+  V -->|buscar_manual: top-k con umbral, o búsqueda híbrida si no hay Qdrant| T
+  A -->|respuesta| CV{Verificar citas: cada pág. citada se recuperó}
+  CV -->|cita inventada| NO[No lo encuentro y derivar a una persona]
   M[Modelos: Gemini, Groq u Ollama con fallback] -.-> R
   M -.-> P
   M -.-> A
@@ -93,7 +96,10 @@ https://asistente-rentadora-demo.vercel.app (datos ficticios). Debajo de cada re
 python -m scripts.generar_manual    # regenera el PDF desde datos/manual/manual_rentadora.md
 python -m rag.ingesta               # PDF -> fragmentos -> embeddings -> datos/manual/indice.json
 python -m rag.buscar "¿qué hago si pincho una goma?"   # muestra los fragmentos con su página
+python -m rag.recuperar '¿Entregan el auto en el hotel?'  # lo que recibe el agente: Qdrant o híbrida
 ~~~
+
+El agente usa buscar_manual cuando lo necesita y cita [pág. N]. Si una respuesta cita una página que no se recuperó, se reemplaza por una negativa y se deriva a una persona. Decisión: ADR 0014.
 
 ## Probar la base vectorial
 
@@ -159,7 +165,7 @@ Cada ítem es una issue; se cierra con el commit que la resuelve (`Closes #N`).
 - [x] L08 · Embeddings y búsqueda semántica desde cero
 - [x] L09 · Ingesta de documentos: PDF, chunking y metadatos
 - [x] L10 · Base vectorial: indexar y recuperar
-- [ ] L11 · Respuestas con citas y RAG como herramienta del agente
+- [x] L11 · Respuestas con citas y RAG como herramienta del agente
 - [ ] L12 · RAG avanzado: híbrido, reranking y reescritura
 - [x] E1 · Sprint: el chatbot como API web con FastAPI
 - [x] E2 a E4 · Sprints: RAG simple con citas, interfaz web y demo pública en Vercel
