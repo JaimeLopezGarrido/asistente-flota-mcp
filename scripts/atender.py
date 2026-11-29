@@ -20,6 +20,10 @@ def mostrar(res: Atencion) -> None:
     aviso = ' -> derivar a una persona' if res.derivar_a_humano else ''
     print(f'   [router] {res.ruta}: {res.motivo}{aviso}')
     print(f'Asistente ({res.llamadas_llm} llamadas al modelo): {res.texto}')
+    if res.herramientas:
+        print('   [herramientas] ' + ', '.join(res.herramientas))
+    for fuente in res.fuentes:
+        print(f"   [fuente] pág. {fuente['pagina']} · {fuente['seccion']}")
     print()
 
 

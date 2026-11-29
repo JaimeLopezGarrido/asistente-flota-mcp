@@ -14,6 +14,7 @@ from asistente import agente, llm, router
 from asistente.llm import SinProveedorError
 from asistente.prompt import envolver_mensaje
 from asistente.router import Decision
+from rag import citas
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ class Atencion:
 
 def fuentes_citadas(texto: str, fragmentos: list[dict]) -> list[dict]:
     """Los fragmentos cuya página aparece citada en la respuesta como [pág. N], sin repetir páginas."""
-    citadas = {int(n) for n in re.findall(r'p[áa]g\.?\s*(\d+)', texto, flags=re.IGNORECASE)}
+    citadas = citas.paginas_citadas(texto)
     salida, vistas = [], set()
     for f in fragmentos:
         if f['pagina'] in citadas and f['pagina'] not in vistas:
@@ -53,12 +54,21 @@ def fuentes_citadas(texto: str, fragmentos: list[dict]) -> list[dict]:
     return salida
 
 
+def _verificar_citas(texto: str, fragmentos: list[dict], derivar: bool) -> tuple[str, bool]:
+    """Una cita a una página que no se recuperó no se muestra: negativa honesta y derivar."""
+    revision = citas.verificar(texto, fragmentos)
+    if revision.ok:
+        return texto, derivar
+    log.warning('cita no verificada: páginas %s no recuperadas', sorted(revision.inventadas))
+    return citas.NO_ENCONTRADO, True
+
+
 def _buscar_en_manual(mensaje: str) -> list[dict]:
     """El RAG nunca tumba la atención: si algo falla, se responde sin manual."""
     try:
-        from rag.buscar import buscar
+        from rag.recuperar import recuperar
 
-        return buscar(mensaje)
+        return recuperar(mensaje)
     except Exception as e:  # noqa: BLE001 (índice ausente o error inesperado: seguimos sin manual)
         log.warning('no pude buscar en el manual: %s', e)
         return []
@@ -128,6 +138,10 @@ def atender(
                     cita = ', '.join(str(p) for p in sorted(paginas))
                     cierre.texto = f'{cierre.texto} [pág. {cita}]'
                     cierre.historial[-1]['content'] = cierre.texto
+                cierre.texto, cierre.derivar_a_humano = _verificar_citas(
+                    cierre.texto, fragmentos, cierre.derivar_a_humano
+                )
+                cierre.historial[-1]['content'] = cierre.texto
                 cierre.fuentes = fuentes_citadas(cierre.texto, fragmentos)
                 return cierre
             log.info('el camino de políticas detectó %s; paso al agente', respuesta.intencion)
@@ -140,14 +154,17 @@ def atender(
         if llamada['herramienta'] == 'buscar_manual'
         for f in (llamada.get('resultado') or {}).get('fragmentos', [])
     ]
+    texto, derivar = _verificar_citas(res.texto, del_manual, False)
+    if texto != res.texto:
+        res.historial[-1]['content'] = texto
     return Atencion(
-        res.texto,
+        texto,
         decision.ruta,
         decision.motivo,
         llamadas + res.vueltas,
-        False,
+        derivar,
         res.historial,
         res.proveedor,
         herramientas,
-        fuentes_citadas(res.texto, del_manual),
+        fuentes_citadas(texto, del_manual),
     )
