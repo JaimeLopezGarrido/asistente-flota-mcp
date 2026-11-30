@@ -69,7 +69,7 @@ def test_evidencia_vacia_pide_no_responder_de_memoria():
 
 def test_buscar_manual_usa_qdrant_si_esta(monkeypatch):
     resultado = [{**FRAGMENTOS[0], 'puntaje': 0.8, 'modo': 'qdrant'}]
-    monkeypatch.setattr(recuperar, '_con_qdrant', lambda pregunta: resultado)
+    monkeypatch.setattr(recuperar, '_con_qdrant', lambda pregunta, modo: resultado)
     monkeypatch.setattr(recuperar.hibrida, 'buscar', _no_llamar)
     assert herramientas.buscar_manual('pinché una goma')['fragmentos'][0]['cita'] == '[pág. 7]'
 
@@ -80,7 +80,7 @@ def test_buscar_manual_cae_a_la_hibrida_si_no_hay_qdrant(monkeypatch):
 
 
 def test_qdrant_vacio_es_sin_evidencia_y_no_usa_el_respaldo(monkeypatch):
-    monkeypatch.setattr(recuperar, '_con_qdrant', lambda pregunta: [])
+    monkeypatch.setattr(recuperar, '_con_qdrant', lambda pregunta, modo: [])
     monkeypatch.setattr(recuperar.hibrida, 'buscar', _no_llamar)
     assert herramientas.buscar_manual('moto de nieve')['encontrado'] is False
 
