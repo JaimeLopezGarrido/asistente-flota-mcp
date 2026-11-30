@@ -49,6 +49,11 @@ def _bm25(consulta: list[str], indice: dict, k1: float = 1.4, b: float = 0.75) -
     return puntajes
 
 
+def puntajes_bm25(pregunta: str, indice: dict | None = None) -> list[float]:
+    """El BM25 de cada fragmento para la pregunta, en el orden del índice (L12: búsqueda híbrida)."""
+    return _bm25(palabras(pregunta), indice or cargar())
+
+
 def _coseno(a: list[float], b: list[float]) -> float:
     num = sum(x * y for x, y in zip(a, b, strict=False))
     den = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
