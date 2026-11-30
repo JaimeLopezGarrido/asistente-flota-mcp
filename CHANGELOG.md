@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.14.0 · 2026-11-28
+
+- Búsqueda híbrida para el agente (L12): Qdrant y BM25 fusionados con RRF (rag/fusion.py); la puerta de evidencia sigue siendo el coseno 0,62.
+- Reranking opcional con Gemini Flash-Lite (rag/reranking.py, RAG_MODO=rerank): nota de 0 a 3 por candidato, quedan los de 2 o más; si falla, sigue la híbrida.
+- rag/recuperar.py con cuatro modos (denso, bm25, hibrido y rerank); python -m rag.recuperar --modo para probar cada uno.
+- scripts/comparar_busquedas.py: 18 preguntas, acierto@3, MRR, negativas correctas y tiempo por modo. Resultado en docs/evidencia/l12-comparacion.txt.
+- 17 tests nuevos sin red y ADR 0015.
+
 ## 0.13.0 · 2026-11-27
 
 - buscar_manual como herramienta de RAG agéntico (L11): el agente decide cuándo buscar. Usa Qdrant local con umbral si está indexado y la búsqueda híbrida si no (la demo de Vercel sigue con la híbrida).
