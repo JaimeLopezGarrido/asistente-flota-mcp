@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.15.0 · 2026-11-30
+
+- Evaluación del RAG (L13, evals/rag/): 20 preguntas nuevas (8 directas, 4 multi-sección, 4 parafraseadas y 4 sin respuesta) con páginas esperadas, respuesta de referencia y datos clave.
+- Runner (python -m evals.rag.correr): responde como el camino de políticas, califica correctitud y soporte de la cita de 0 a 2 y clasifica cada falla como recuperación o generación.
+- Cada corrida guarda un CSV y un reporte de una página con el modo y el proveedor que respondieron; --comparar lista las preguntas arregladas y rotas.
+- Línea base en docs/evidencia/l13-reporte-rag.md. 15 tests nuevos sin red y ADR 0016.
+
 ## 0.14.0 · 2026-11-28
 
 - Búsqueda híbrida para el agente (L12): Qdrant y BM25 fusionados con RRF (rag/fusion.py); la puerta de evidencia sigue siendo el coseno 0,62.
