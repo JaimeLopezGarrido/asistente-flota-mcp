@@ -32,7 +32,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Guardar el manual en una base vectorial local (Qdrant) y mostrar los fragmentos más parecidos con página, sección y puntaje, con filtros por metadatos
 - ✓ Buscar en el manual solo cuando hace falta (el agente decide), citar cada dato con [pág. N], verificar en código que la página citada se haya recuperado y decir que no lo encuentra si no hay evidencia
 - ✓ Encontrar la parte justa del manual aunque el cliente use otras palabras o escriba un código exacto: búsqueda híbrida (significado y palabras exactas, fusionadas con RRF) y reranking opcional con un LLM, comparados con un set de 18 preguntas
-- Próximamente: evaluar el RAG (L13), memoria (L14) y aprobación humana (L15)
+- ✓ Medir su propio RAG con 20 preguntas de respuesta conocida (directas, de varias secciones, con otras palabras y sin respuesta): correctitud, soporte de la cita y si cada falla es de búsqueda o de respuesta, comparando un cambio por vez
+- Próximamente: memoria (L14) y aprobación humana (L15)
 
 ## Arquitectura
 
@@ -59,6 +60,8 @@ flowchart LR
   RK --> T
   A -->|respuesta| CV{Verificar citas: cada pág. citada se recuperó}
   CV -->|cita inventada| NO[No lo encuentro y derivar a una persona]
+  EV[evals.rag: 20 preguntas con respuesta conocida] -.->|mide cobertura| FU
+  EV -.->|mide correctitud y soporte de la cita| CV
   M[Modelos: Gemini, Groq u Ollama con fallback] -.-> R
   M -.-> P
   M -.-> A
@@ -104,6 +107,7 @@ python -m rag.buscar "¿qué hago si pincho una goma?"   # muestra los fragmento
 python -m rag.recuperar '¿Entregan el auto en el hotel?'  # lo que recibe el agente: Qdrant o híbrida
 python -m rag.recuperar --modo rerank 'perdí la llave del auto'  # híbrida y después el reranker
 python -m scripts.comparar_busquedas --detalle    # denso vs bm25 vs híbrida vs rerank
+python -m evals.rag.correr --nota 'qué cambié'     # evaluación: 20 preguntas, tabla y reporte (L13)
 ~~~
 
 El agente usa buscar_manual cuando lo necesita y cita [pág. N]. Si una respuesta cita una página que no se recuperó, se reemplaza por una negativa y se deriva a una persona. Decisión: ADR 0014.
@@ -174,6 +178,7 @@ Cada ítem es una issue; se cierra con el commit que la resuelve (`Closes #N`).
 - [x] L10 · Base vectorial: indexar y recuperar
 - [x] L11 · Respuestas con citas y RAG como herramienta del agente
 - [x] L12 · RAG avanzado: híbrido, reranking y reescritura
+- [x] L13 · Evaluar el RAG
 - [x] E1 · Sprint: el chatbot como API web con FastAPI
 - [x] E2 a E4 · Sprints: RAG simple con citas, interfaz web y demo pública en Vercel
 - [ ] … (memoria, evals y seguridad)
