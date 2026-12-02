@@ -103,6 +103,7 @@ def atender(
     mensaje: str,
     historial: list[dict] | None = None,
     proveedores: list[str] | None = None,
+    memoria: str = '',
 ) -> Atencion:
     """Clasifica el mensaje y lo resuelve por el camino más simple que alcanza."""
     previos = list(historial or [])
@@ -146,7 +147,7 @@ def atender(
                 return cierre
             log.info('el camino de políticas detectó %s; paso al agente', respuesta.intencion)
 
-    res = agente.conversar(mensaje, historial=previos, proveedores=proveedores)
+    res = agente.conversar(mensaje, historial=previos, proveedores=proveedores, memoria=memoria)
     herramientas = [llamada['herramienta'] for llamada in res.llamadas]
     del_manual = [
         f
