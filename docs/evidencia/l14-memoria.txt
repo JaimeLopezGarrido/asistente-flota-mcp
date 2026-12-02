@@ -1,0 +1,41 @@
+Vos: Hola, somos 4 adultos y un bebé y queremos ir a Villa La Angostura
+Asistente: Hola, ¿qué fechas tenés en mente para el retiro y la devolución? También, ¿necesitás un auto que acomode a 4 adultos y al bebé con silla? Con esa info te puedo consultar disponibilidad y cotizar.
+memoria: ['preferencias']
+
+Vos: Sería del 10 al 14 de diciembre
+Asistente: Para preparar la reserva, necesito tu nombre y apellido. Por favor, escribílos.
+memoria: ['preferencias']
+
+Vos: ¿Qué autos tienen libres esas fechas?
+Asistente: Disponibles del 10 al 14 de diciembre:
+
+- A01 Fiat Cronos (económico, 5 plazas, manual, tarifa $ 45.000/día, cruce Chile sí)
+- A03 Toyota Corolla Cross (SUV, 5 plazas, automática, tarifa $ 78.000/día, cruce Chile sí)
+- A04 Jeep Renegade (SUV, 5 plazas, manual, tarifa $ 70.000/día, cruce Chile no)
+- A05 Toyota Hilux 4x4 (camioneta, 5 plazas, manual, tarifa $ 95.000/día, cruce Chile sí)
+- A06 Ford Ranger 4x4 (camioneta, 5 plazas, automática, tarifa $ 105.000/día, cruce Chile sí)
+- A07 Chevrolet Spin (familiar, 7 plazas, manual, tarifa $ 68.000/día, cruce Chile no)
+- A08 Peugeot 208 (económico, 5 plazas, manual, tarifa $ 47.000/día, cruce Chile no)
+
+Si querés reservar alguno, decime el id y tu nombre.
+memoria: ['preferencias']
+
+Vos: ¿Cuánto sale el más barato?
+Asistente: El Fiat Cronos (A01) cuesta $ 180.000 por los 4 días. Es el más barato de la lista. Si querés reservar, decime tu nombre y apellido.
+memoria: ['preferencias']
+
+Vos: Para todos los que viajamos, ¿nos alcanza ese o conviene uno más grande?
+Asistente: El Fiat Cronos (A01) tiene 5 plazas. Con 4 adultos y una silla de bebé, el espacio será bastante ajustado y podrías sentirte incómodo. Para más comodidad, te recomiendo un vehículo más grande, como el Chevrolet Spin (A07) con 7 plazas, que te dará espacio extra y la posibilidad de instalar la silla sin problemas. Si querés reservar el Spin, decime tu nombre y apellido.
+memoria: ['preferencias', 'resumen']
+
+
+[exited with code 0]
+(Este quinto mensaje se reintentó un minuto después: la primera vez el proveedor gratuito devolvió el límite por minuto.)
+
+sesion_id          texto                                                                 
+-----------------  ----------------------------------------------------------------------
+demo-memoria-0002  - Cliente: 4 adultos + bebé, destino Villa La Angostura.              
+                   - No se especificaron fechas de retiro y devolución.                  
+                   - Cliente necesita auto que acomode a 4 adultos y al bebé con silla.  
+                   - Asistente solicitó fechas y confirmación de vehículo para cotizar.  
+                   - Pendiente: fechas exactas y elección de categoría de auto.          

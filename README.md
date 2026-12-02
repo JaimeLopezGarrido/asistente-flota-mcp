@@ -33,7 +33,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Buscar en el manual solo cuando hace falta (el agente decide), citar cada dato con [pág. N], verificar en código que la página citada se haya recuperado y decir que no lo encuentra si no hay evidencia
 - ✓ Encontrar la parte justa del manual aunque el cliente use otras palabras o escriba un código exacto: búsqueda híbrida (significado y palabras exactas, fusionadas con RRF) y reranking opcional con un LLM, comparados con un set de 18 preguntas
 - ✓ Medir su propio RAG con 20 preguntas de respuesta conocida (directas, de varias secciones, con otras palabras y sin respuesta): correctitud, soporte de la cita y si cada falla es de búsqueda o de respuesta, comparando un cambio por vez
-- Próximamente: memoria (L14) y aprobación humana (L15)
+- ✓ Recordar conversaciones largas sin perder el hilo (resume lo viejo y deja lo reciente) y las preferencias del cliente solo si las acepta, con vencimiento y opción de verlas y borrarlas
+- Próximamente: aprobación humana (L15)
 
 ## Arquitectura
 
@@ -41,6 +42,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 flowchart LR
   W[Navegador, app o n8n] -->|POST /chat| API[API FastAPI: sesiones, límites y CORS]
   API -->|mensaje e historial| R{Router de intención}
+  API -->|resumen y preferencias| MEM[(Memoria en SQLite: resumen por sesión y preferencias con consentimiento)]
+  MEM -.->|nota de memoria en el system prompt| A
   R -->|politica| P[Una llamada con las políticas]
   R -->|cotizacion| A[Agente con herramientas]
   R -->|reclamo| H[Respuesta fija y derivar a una persona]
@@ -133,6 +136,18 @@ curl -s -X POST http://127.0.0.1:8000/chat -H 'Content-Type: application/json' -
 
 `POST /chat` recibe `mensaje` y `sesion_id` (opcional) y devuelve la respuesta con la ruta del router, las herramientas usadas y el proveedor. `GET /salud` dice si el servidor está vivo. Límites y orígenes permitidos: ver `.env.example` y el ADR 0006.
 
+## Probar la memoria
+
+~~~bash
+MAX_HISTORIAL=6 python -m uvicorn api.main:app   # resume antes, para verlo en pocos mensajes
+curl -s -X PUT http://127.0.0.1:8000/clientes/cliente-demo-0001/preferencias -H 'Content-Type: application/json' -d '{"clave": "transmision", "valor": "automatica", "consentimiento": true}'
+curl -s http://127.0.0.1:8000/clientes/cliente-demo-0001/preferencias              # ver lo que se recuerda
+curl -s -X DELETE http://127.0.0.1:8000/clientes/cliente-demo-0001/preferencias    # olvidar todo
+sqlite3 -header -column datos/rentadora.db 'SELECT sesion_id, texto FROM resumenes;'
+~~~
+
+Corto plazo: cuando el historial pasa de MAX_HISTORIAL mensajes, los viejos se resumen y quedan los últimos 6. Largo plazo: preferencias de una lista cerrada, solo con consentimiento, que vencen a los 180 días. POST /chat acepta cliente_id y devuelve en memoria qué se usó. Decisión: ADR 0017.
+
 ## Ver la base de datos
 
 ~~~bash
@@ -179,6 +194,7 @@ Cada ítem es una issue; se cierra con el commit que la resuelve (`Closes #N`).
 - [x] L11 · Respuestas con citas y RAG como herramienta del agente
 - [x] L12 · RAG avanzado: híbrido, reranking y reescritura
 - [x] L13 · Evaluar el RAG
+- [x] L14 · Memoria del agente
 - [x] E1 · Sprint: el chatbot como API web con FastAPI
 - [x] E2 a E4 · Sprints: RAG simple con citas, interfaz web y demo pública en Vercel
 - [ ] … (memoria, evals y seguridad)
