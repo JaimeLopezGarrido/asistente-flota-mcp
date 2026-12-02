@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.16.0 · 2026-12-01
+
+- Memoria de corto plazo (L14, asistente/memoria.py): cuando el historial pasa de MAX_HISTORIAL, los mensajes viejos se resumen con el LLM y quedan los últimos 6; el resumen se guarda en la tabla resumenes y llega al agente como nota <memoria> en el system prompt.
+- Memoria de largo plazo: preferencias de una lista cerrada con consentimiento explícito, vencimiento a los 180 días y olvido (GET, PUT y DELETE /clientes/{id}/preferencias). POST /chat acepta cliente_id y devuelve qué memoria usó.
+- Redacción de mails y números largos en el resumen. Migración 3 idempotente. 17 tests nuevos sin red y ADR 0017.
+
 ## 0.15.0 · 2026-11-30
 
 - Evaluación del RAG (L13, evals/rag/): 20 preguntas nuevas (8 directas, 4 multi-sección, 4 parafraseadas y 4 sin respuesta) con páginas esperadas, respuesta de referencia y datos clave.

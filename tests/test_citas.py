@@ -19,7 +19,7 @@ def _no_llamar(pregunta):
 def _agente_falso(texto: str, fragmentos: list[dict]):
     """Reemplaza agente.conversar: 'buscó' en el manual y respondió el texto dado."""
 
-    def conversar(mensaje, historial=None, proveedores=None):
+    def conversar(mensaje, historial=None, proveedores=None, memoria=''):
         llamada = {
             'herramienta': 'buscar_manual',
             'argumentos': {'consulta': mensaje},

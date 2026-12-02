@@ -219,12 +219,16 @@ def conversar(
     historial: list[dict] | None = None,
     proveedores: list[str] | None = None,
     max_vueltas: int = MAX_VUELTAS,
+    memoria: str = '',
 ) -> ResultadoAgente:
     """Responde un mensaje usando herramientas; prueba los proveedores en orden hasta que uno responda."""
     orden = proveedores or os.environ.get('PROVEEDORES', 'gemini,groq,ollama').split(',')
     previos = list(historial or [])
     entrada = {'role': 'user', 'content': envolver_mensaje(mensaje)}
-    base = [{'role': 'system', 'content': cargar_instrucciones()}, *previos, entrada]
+    sistema = cargar_instrucciones()
+    if memoria:  # L14: lo que se recuerda va al final del system prompt, marcado como datos
+        sistema = f'{sistema}\n\n{memoria}'
+    base = [{'role': 'system', 'content': sistema}, *previos, entrada]
     errores = []
     for nombre in (n.strip() for n in orden):
         inicio = time.perf_counter()

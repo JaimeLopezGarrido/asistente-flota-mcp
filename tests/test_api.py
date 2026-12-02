@@ -21,7 +21,7 @@ class _AgenteFalso:
         self.error = error
         self.historiales: list[list[dict]] = []
 
-    def __call__(self, mensaje, historial=None, proveedores=None):
+    def __call__(self, mensaje, historial=None, proveedores=None, memoria=''):
         previos = list(historial or [])
         self.historiales.append(previos)
         if self.error is not None:

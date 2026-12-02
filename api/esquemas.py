@@ -1,11 +1,18 @@
 """Modelos de entrada y salida de la API: Pydantic valida lo que llega y documenta lo que sale."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
+from fastapi import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 LARGO_MAXIMO = 1000
 PATRON_SESION = r'^[A-Za-z0-9_-]{8,64}$'
+
+# L14: las únicas preferencias que se guardan (las mismas claves que asistente/memoria.py)
+ClavePreferencia = Literal['categoria', 'transmision', 'silla_bebe', 'idioma']
+IdCliente = Annotated[
+    str, Path(pattern=PATRON_SESION, description='Id estable del cliente: 8 a 64 letras, números, - o _')
+]
 
 
 class MensajePrevio(BaseModel):
@@ -20,7 +27,9 @@ class PedidoChat(BaseModel):
         extra='forbid',
         str_strip_whitespace=True,
         json_schema_extra={
-            'examples': [{'mensaje': '¿Tienen SUV del 10 al 14 de diciembre?', 'sesion_id': 'demo-sesion-0001'}]
+            'examples': [
+                {'mensaje': '¿Tienen SUV del 10 al 14 de diciembre?', 'sesion_id': 'demo-sesion-0001'}
+            ]
         },
     )
 
@@ -35,6 +44,12 @@ class PedidoChat(BaseModel):
         max_length=40,
         description='Opcional: los mensajes anteriores que guarda el navegador. Se usan solo si el servidor no '
         'recuerda la sesión (en el hosting serverless cada pedido puede caer en una instancia nueva).',
+    )
+    cliente_id: str | None = Field(
+        default=None,
+        pattern=PATRON_SESION,
+        description='Opcional (L14): id estable del cliente. Si lo mandás, el asistente usa las '
+        'preferencias que ese cliente aceptó guardar.',
     )
 
 
@@ -55,6 +70,9 @@ class RespuestaChat(BaseModel):
     llamadas_llm: int
     derivar_a_humano: bool
     mensajes_restantes: int
+    memoria: list[str] = Field(
+        default_factory=list, description='Qué memoria se usó en esta respuesta: preferencias, resumen'
+    )
 
 
 class Salud(BaseModel):
@@ -65,3 +83,29 @@ class Salud(BaseModel):
 
 class ErrorApi(BaseModel):
     detail: str
+
+
+class PedidoPreferencia(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+        str_strip_whitespace=True,
+        json_schema_extra={
+            'examples': [{'clave': 'transmision', 'valor': 'automatica', 'consentimiento': True}]
+        },
+    )
+
+    clave: ClavePreferencia
+    valor: str = Field(min_length=1, max_length=20)
+    consentimiento: Literal[True] = Field(
+        description='Tiene que ser true: el cliente aceptó, en este momento, que lo recordemos'
+    )
+
+
+class Preferencias(BaseModel):
+    cliente_id: str
+    preferencias: dict[str, str] = Field(description='Lo que el cliente aceptó que recordemos')
+
+
+class Olvido(BaseModel):
+    cliente_id: str
+    borradas: int = Field(description='Cuántas preferencias se borraron')

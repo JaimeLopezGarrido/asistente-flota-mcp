@@ -88,6 +88,24 @@ MIGRACIONES: list[list[str]] = [
         'CREATE INDEX IF NOT EXISTS reservas_por_auto ON reservas (auto_id, desde, hasta)',
         'CREATE INDEX IF NOT EXISTS conversaciones_por_uso ON conversaciones (uso)',
     ],
+    [  # 3. Memoria (L14): resumen por conversación y preferencias del cliente con consentimiento
+        """
+        CREATE TABLE IF NOT EXISTS resumenes (
+            sesion_id TEXT PRIMARY KEY REFERENCES conversaciones (sesion_id) ON DELETE CASCADE,
+            texto TEXT NOT NULL,
+            actualizado TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS preferencias (
+            cliente_id TEXT NOT NULL,
+            clave TEXT NOT NULL CHECK (clave IN ('categoria', 'transmision', 'silla_bebe', 'idioma')),
+            valor TEXT NOT NULL,
+            consentida TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (cliente_id, clave)
+        )
+        """,
+    ],
 ]
 
 # Nombres fijos escritos por nosotros: lo único que se permite meter en el SQL con f-string
