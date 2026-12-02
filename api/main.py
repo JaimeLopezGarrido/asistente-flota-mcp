@@ -1,4 +1,4 @@
-"""API web del asistente: POST /chat y GET /salud.
+"""API web del asistente: POST /chat, preferencias del cliente (memoria) y GET /salud.
 
 Para correrla en tu Mac:
     python -m uvicorn api.main:app --reload
@@ -15,13 +15,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from api.config import Ajustes
-from api.esquemas import ErrorApi, PedidoChat, RespuestaChat, Salud
+from api.esquemas import (
+    ErrorApi,
+    IdCliente,
+    Olvido,
+    PedidoChat,
+    PedidoPreferencia,
+    Preferencias,
+    RespuestaChat,
+    Salud,
+)
 from api.sesiones import AlmacenDeSesiones, LimitadorPorMinuto, LimiteAlcanzadoError
-from asistente import atencion
+from asistente import atencion, memoria
 from asistente.llm import SinProveedorError
 from asistente.prompt import envolver_mensaje
 
-VERSION = '0.15.0'
+VERSION = '0.16.0'
 WEB = Path(__file__).resolve().parent.parent / 'web' / 'index.html'
 AVISO_SIN_PROVEEDOR = 'El asistente no está disponible en este momento. Probá de nuevo en unos minutos.'
 
@@ -46,7 +55,7 @@ def crear_app(ajustes: Ajustes | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=ajustes.origenes_cors,
-        allow_methods=['GET', 'POST'],
+        allow_methods=['GET', 'POST', 'PUT', 'DELETE'],
         allow_headers=['Content-Type'],
     )
 
@@ -74,26 +83,39 @@ def crear_app(ajustes: Ajustes | None = None) -> FastAPI:
                 # Instancia nueva (serverless): usamos lo que guarda el navegador, con los mensajes del
                 # usuario envueltos como datos para que no puedan hacerse pasar por instrucciones
                 previos = [
-                    {'role': m.role, 'content': envolver_mensaje(m.content) if m.role == 'user' else m.content}
+                    {
+                        'role': m.role,
+                        'content': envolver_mensaje(m.content) if m.role == 'user' else m.content,
+                    }
                     for m in pedido.historial[-ajustes.max_historial:]
                 ]
         except LimiteAlcanzadoError as e:
             cabeceras = {'Retry-After': str(e.reintentar_en)} if e.reintentar_en else None
             log.info('sesión %s: límite alcanzado (%s)', sesion_id[:8], e.motivo)
             raise HTTPException(status_code=429, detail=e.motivo, headers=cabeceras) from e
+        # L14: lo que se recuerda de antes: el resumen de esta sesión y las preferencias aceptadas
+        resumen = memoria.leer_resumen(sesion_id)
+        gustos = memoria.preferencias(pedido.cliente_id) if pedido.cliente_id else {}
+        nota = memoria.nota_de_memoria(resumen, gustos)
         try:
-            res = atencion.atender(pedido.mensaje, historial=previos)
+            res = atencion.atender(pedido.mensaje, historial=previos, memoria=nota)
         except SinProveedorError as e:
             log.error('sesión %s: ningún proveedor respondió: %s', sesion_id[:8], e)
             raise HTTPException(status_code=503, detail=AVISO_SIN_PROVEEDOR) from e
-        restantes = sesiones.guardar(sesion_id, res.historial)
+        # Si el historial creció de más, lo viejo se resume y quedan los últimos mensajes tal cual
+        historial, resumen_nuevo = memoria.compactar(res.historial, resumen, limite=ajustes.max_historial)
+        restantes = sesiones.guardar(sesion_id, historial)
+        if resumen_nuevo != resumen:
+            memoria.guardar_resumen(sesion_id, resumen_nuevo)
+        usada = [nombre for nombre, hay in (('preferencias', gustos), ('resumen', resumen)) if hay]
         log.info(
-            'sesión %s: ruta=%s proveedor=%s herramientas=%s llamadas=%d',
+            'sesión %s: ruta=%s proveedor=%s herramientas=%s llamadas=%d memoria=%s',
             sesion_id[:8],
             res.ruta,
             res.proveedor,
             res.herramientas,
             res.llamadas_llm,
+            usada,
         )
         return RespuestaChat(
             sesion_id=sesion_id,
@@ -106,7 +128,30 @@ def crear_app(ajustes: Ajustes | None = None) -> FastAPI:
             llamadas_llm=res.llamadas_llm,
             derivar_a_humano=res.derivar_a_humano,
             mensajes_restantes=restantes,
+            memoria=usada,
         )
+
+    @app.get('/clientes/{cliente_id}/preferencias', response_model=Preferencias, tags=['memoria'])
+    def ver_preferencias(cliente_id: IdCliente) -> Preferencias:
+        """Lo que el asistente recuerda de este cliente (derecho de acceso)."""
+        return Preferencias(cliente_id=cliente_id, preferencias=memoria.preferencias(cliente_id))
+
+    @app.put('/clientes/{cliente_id}/preferencias', response_model=Preferencias, tags=['memoria'])
+    def guardar_preferencia(cliente_id: IdCliente, pedido: PedidoPreferencia) -> Preferencias:
+        """Guarda una preferencia de la lista. Sin consentimiento explícito, la API responde 422."""
+        try:
+            memoria.guardar_preferencia(cliente_id, pedido.clave, pedido.valor, pedido.consentimiento)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        log.info('cliente %s: preferencia %s guardada con consentimiento', cliente_id[:8], pedido.clave)
+        return ver_preferencias(cliente_id)
+
+    @app.delete('/clientes/{cliente_id}/preferencias', response_model=Olvido, tags=['memoria'])
+    def olvidar(cliente_id: IdCliente) -> Olvido:
+        """Borra todo lo que se recuerda de este cliente (derecho al olvido)."""
+        borradas = memoria.olvidar_cliente(cliente_id)
+        log.info('cliente %s: %d preferencias borradas a pedido', cliente_id[:8], borradas)
+        return Olvido(cliente_id=cliente_id, borradas=borradas)
 
     @app.get('/', include_in_schema=False)
     def pagina_del_chat() -> FileResponse:
