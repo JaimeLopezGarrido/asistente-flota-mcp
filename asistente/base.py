@@ -106,6 +106,17 @@ MIGRACIONES: list[list[str]] = [
         )
         """,
     ],
+    [  # 4. Aprobación humana (L15): una decisión por reserva, con quién, cuándo y por qué
+        """
+        CREATE TABLE IF NOT EXISTS decisiones (
+            reserva_id TEXT PRIMARY KEY REFERENCES reservas (id),
+            decision TEXT NOT NULL CHECK (decision IN ('aprobada', 'rechazada')),
+            operador TEXT NOT NULL,
+            motivo TEXT NOT NULL DEFAULT '',
+            decidida TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+    ],
 ]
 
 # Nombres fijos escritos por nosotros: lo único que se permite meter en el SQL con f-string
