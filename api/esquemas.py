@@ -109,3 +109,20 @@ class Preferencias(BaseModel):
 class Olvido(BaseModel):
     cliente_id: str
     borradas: int = Field(description='Cuántas preferencias se borraron')
+
+
+# L15: lo que ve el cliente de su reserva con el código (sin su nombre ni quién decidió)
+PATRON_RESERVA = r'^R-[0-9A-F]{8}$'
+IdReserva = Annotated[
+    str, Path(pattern=PATRON_RESERVA, description='Código de la reserva, por ejemplo R-1A2B3C4D')
+]
+
+
+class EstadoReserva(BaseModel):
+    reserva_id: str
+    estado: Literal['pendiente_de_aprobacion', 'aprobada', 'cancelada']
+    auto_id: str
+    desde: str
+    hasta: str
+    total: int
+    mensaje: str = Field(description='Qué decirle al cliente, en simple')

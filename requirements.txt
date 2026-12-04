@@ -4,5 +4,7 @@ google-genai>=1.60
 openai>=1.60
 python-dotenv>=1.0
 fastapi>=0.115
+# opentelemetry-api 1.46 cambió get_logger() y rompe a FastAPI 0.165 (TypeError en cada pedido): fijado hasta que FastAPI lo resuelva
+opentelemetry-api<1.46
 uvicorn>=0.30
 pypdf>=5

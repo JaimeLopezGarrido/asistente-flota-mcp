@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.17.0 · 2026-12-02
+
+- Aprobación humana (L15, asistente/aprobaciones.py): las reservas quedan pendientes hasta que un operador las aprueba o las rechaza desde la bandeja (python -m scripts.bandeja), la más vieja primero.
+- Decisiones seguras de reintentar: la misma decisión dos veces no cambia nada, una contraria es un conflicto, rechazar exige motivo y aprobar re-verifica la fecha de retiro. Auditoría en la tabla decisiones (migración 4).
+- El cliente ve el estado con su código: herramienta consultar_reserva y GET /reservas/{codigo}, sin datos personales. 15 tests nuevos sin red y ADR 0018.
+
 ## 0.16.0 · 2026-12-01
 
 - Memoria de corto plazo (L14, asistente/memoria.py): cuando el historial pasa de MAX_HISTORIAL, los mensajes viejos se resumen con el LLM y quedan los últimos 6; el resumen se guarda en la tabla resumenes y llega al agente como nota <memoria> en el system prompt.

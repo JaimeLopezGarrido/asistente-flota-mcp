@@ -34,7 +34,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Encontrar la parte justa del manual aunque el cliente use otras palabras o escriba un código exacto: búsqueda híbrida (significado y palabras exactas, fusionadas con RRF) y reranking opcional con un LLM, comparados con un set de 18 preguntas
 - ✓ Medir su propio RAG con 20 preguntas de respuesta conocida (directas, de varias secciones, con otras palabras y sin respuesta): correctitud, soporte de la cita y si cada falla es de búsqueda o de respuesta, comparando un cambio por vez
 - ✓ Recordar conversaciones largas sin perder el hilo (resume lo viejo y deja lo reciente) y las preferencias del cliente solo si las acepta, con vencimiento y opción de verlas y borrarlas
-- Próximamente: aprobación humana (L15)
+- ✓ Dejar cada reserva en pausa hasta que una persona la apruebe o la rechace desde una bandeja, con decisiones seguras de reintentar y auditadas, y contarle al cliente el estado con su código
+- Próximamente: context engineering avanzado y costos por conversación (L16)
 
 ## Arquitectura
 
@@ -54,6 +55,9 @@ flowchart LR
   A -->|sí explícito del cliente| G{Puerta de escritura}
   G --> CR[crear_reserva: idempotente]
   CR --> RR[(SQLite: reservas pendientes, borradores y conversaciones)]
+  OP[Operador: python -m scripts.bandeja] -->|aprobar o rechazar con motivo, auditado| RR
+  RR -->|estado y mensaje| CS[consultar_reserva y GET /reservas/codigo]
+  CS --> A
   T --> D[(datos/flota.json y datos/politicas.md)]
   I[rag.ingesta: datos/manual/indice.json] --> V[(Qdrant local: base vectorial, L10)]
   V -->|10 candidatos por significado| FU[Fusión RRF y puerta de coseno]
@@ -148,6 +152,18 @@ sqlite3 -header -column datos/rentadora.db 'SELECT sesion_id, texto FROM resumen
 
 Corto plazo: cuando el historial pasa de MAX_HISTORIAL mensajes, los viejos se resumen y quedan los últimos 6. Largo plazo: preferencias de una lista cerrada, solo con consentimiento, que vencen a los 180 días. POST /chat acepta cliente_id y devuelve en memoria qué se usó. Decisión: ADR 0017.
 
+## Aprobar reservas (bandeja del operador)
+
+~~~bash
+python -m scripts.bandeja                                  # pendientes, la más vieja primero
+python -m scripts.bandeja aprobar R-1A2B3C4D               # repetirlo es seguro: no cambia nada
+python -m scripts.bandeja rechazar R-1A2B3C4D --motivo 'El auto entra a service'
+python -m scripts.bandeja estado R-1A2B3C4D                # lo que ve el cliente
+curl -s http://127.0.0.1:8000/reservas/R-1A2B3C4D          # lo mismo, por la API
+~~~
+
+Las reservas que deja el asistente quedan pendientes hasta que una persona decide; quién decide sale de OPERADOR en .env. Cada decisión queda en la tabla decisiones (qué, quién, cuándo y por qué). Aprobar y rechazar no están en la API pública porque la demo no tiene login. Decisión: ADR 0018.
+
 ## Ver la base de datos
 
 ~~~bash
@@ -195,6 +211,7 @@ Cada ítem es una issue; se cierra con el commit que la resuelve (`Closes #N`).
 - [x] L12 · RAG avanzado: híbrido, reranking y reescritura
 - [x] L13 · Evaluar el RAG
 - [x] L14 · Memoria del agente
+- [x] L15 · Humano en el medio: aprobaciones y acciones seguras
 - [x] E1 · Sprint: el chatbot como API web con FastAPI
 - [x] E2 a E4 · Sprints: RAG simple con citas, interfaz web y demo pública en Vercel
 - [ ] … (memoria, evals y seguridad)

@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from asistente import base as bd
+from asistente.aprobaciones import BANDEJA, ErrorDeDecision
 
 log = logging.getLogger(__name__)
 
@@ -207,6 +208,14 @@ def crear_reserva(borrador_id: str) -> dict:
     return REGISTRO.confirmar(borrador_id)
 
 
+def consultar_reserva(reserva_id: str) -> dict:
+    """Estado de una reserva por su código (pendiente, aprobada o cancelada), para el cliente."""
+    try:
+        return BANDEJA.estado_para_cliente(reserva_id)
+    except ErrorDeDecision as e:
+        raise ErrorHerramienta(str(e)) from None
+
+
 # Las que cambian algo en el mundo: el agente las pasa por una puerta antes de correrlas
 HERRAMIENTAS_DE_ESCRITURA = frozenset({'crear_reserva'})
 
@@ -218,6 +227,7 @@ FUNCIONES = {
     'buscar_manual': buscar_manual,
     'preparar_reserva': preparar_reserva,
     'crear_reserva': crear_reserva,
+    'consultar_reserva': consultar_reserva,
 }
 
 _FECHA = {'type': 'string', 'description': 'Fecha en formato AAAA-MM-DD, por ejemplo 2026-12-20'}
@@ -321,6 +331,19 @@ HERRAMIENTAS = [
             },
         },
         ['borrador_id'],
+    ),
+    _herramienta(
+        'consultar_reserva',
+        'Devuelve el estado de una reserva por su código (R-...): pendiente_de_aprobacion, aprobada o '
+        'cancelada, con un mensaje listo para el cliente. Usala cuando el cliente pregunte cómo va su '
+        'reserva. Solo lee: no aprueba ni cambia nada.',
+        {
+            'reserva_id': {
+                'type': 'string',
+                'description': 'Código que devolvió crear_reserva, por ejemplo R-1A2B3C4D',
+            },
+        },
+        ['reserva_id'],
     ),
 ]
 
