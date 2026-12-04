@@ -1,0 +1,28 @@
+$ python -m scripts.bandeja
+3 reserva(s) esperando una decisión, la más vieja primero:
+  R-F822A6D8  A02 Volkswagen Polo        2026-12-10 a 2026-12-14    $ 208.000  Ana Prueba  (pedida el 2026-11-22 13:13:23 UTC)
+  R-54B8801E  A04 Jeep Renegade          2027-03-10 a 2027-03-13    $ 210.000  Lucía Prueba  (pedida el 2026-12-04 17:32:53 UTC)
+  R-66AD93C6  A07 Chevrolet Spin         2027-03-10 a 2027-03-13    $ 204.000  Martín Prueba  (pedida el 2026-12-04 17:32:53 UTC)
+
+$ python -m scripts.bandeja estado R-54B8801E
+R-54B8801E: pendiente_de_aprobacion. Lo que ve el cliente: Tu reserva está pendiente de aprobación: una persona del equipo la revisa. Podés preguntarme cómo va cuando quieras, con tu código.
+
+$ python -m scripts.bandeja aprobar R-54B8801E
+R-54B8801E -> aprobada (decidió jaime).
+
+$ python -m scripts.bandeja aprobar R-54B8801E
+R-54B8801E ya estaba aprobada (decidió jaime): no cambié nada.
+
+$ python -m scripts.bandeja rechazar R-66AD93C6 --motivo Ese auto entra a service esa semana
+R-66AD93C6 -> cancelada (decidió jaime).
+
+$ python -m scripts.bandeja aprobar R-66AD93C6
+No se pudo: la reserva R-66AD93C6 ya está cancelada: no se cambia desde la bandeja
+
+$ python -m scripts.bandeja estado R-66AD93C6
+R-66AD93C6: cancelada. Lo que ve el cliente: Tu reserva no pudo aprobarse. Motivo: Ese auto entra a service esa semana
+
+$ python -m scripts.bandeja
+1 reserva(s) esperando una decisión, la más vieja primero:
+  R-F822A6D8  A02 Volkswagen Polo        2026-12-10 a 2026-12-14    $ 208.000  Ana Prueba  (pedida el 2026-11-22 13:13:23 UTC)
+
