@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from asistente import base as bd
 
-TABLAS = ('autos', 'clientes', 'reservas', 'borradores', 'conversaciones', 'mensajes')
+TABLAS = ('autos', 'clientes', 'reservas', 'borradores', 'decisiones', 'conversaciones', 'mensajes')
 COLUMNAS = ('id', 'auto_id', 'desde', 'hasta', 'estado')
 
 
