@@ -1,4 +1,4 @@
-"""API web del asistente: POST /chat, preferencias del cliente (memoria) y GET /salud.
+"""API web del asistente: POST /chat, preferencias (memoria), estado de reservas y GET /salud.
 
 Para correrla en tu Mac:
     python -m uvicorn api.main:app --reload
@@ -17,7 +17,9 @@ from fastapi.responses import FileResponse
 from api.config import Ajustes
 from api.esquemas import (
     ErrorApi,
+    EstadoReserva,
     IdCliente,
+    IdReserva,
     Olvido,
     PedidoChat,
     PedidoPreferencia,
@@ -26,11 +28,11 @@ from api.esquemas import (
     Salud,
 )
 from api.sesiones import AlmacenDeSesiones, LimitadorPorMinuto, LimiteAlcanzadoError
-from asistente import atencion, memoria
+from asistente import aprobaciones, atencion, memoria
 from asistente.llm import SinProveedorError
 from asistente.prompt import envolver_mensaje
 
-VERSION = '0.16.0'
+VERSION = '0.17.0'
 WEB = Path(__file__).resolve().parent.parent / 'web' / 'index.html'
 AVISO_SIN_PROVEEDOR = 'El asistente no está disponible en este momento. Probá de nuevo en unos minutos.'
 
@@ -152,6 +154,19 @@ def crear_app(ajustes: Ajustes | None = None) -> FastAPI:
         borradas = memoria.olvidar_cliente(cliente_id)
         log.info('cliente %s: %d preferencias borradas a pedido', cliente_id[:8], borradas)
         return Olvido(cliente_id=cliente_id, borradas=borradas)
+
+    @app.get(
+        '/reservas/{reserva_id}',
+        response_model=EstadoReserva,
+        tags=['reservas'],
+        responses={404: {'model': ErrorApi}},
+    )
+    def estado_de_reserva(reserva_id: IdReserva) -> EstadoReserva:
+        """Lo que el cliente ve de su reserva con el código: estado y mensaje, sin datos personales."""
+        try:
+            return EstadoReserva(**aprobaciones.BANDEJA.estado_para_cliente(reserva_id))
+        except aprobaciones.ErrorDeDecision as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
 
     @app.get('/', include_in_schema=False)
     def pagina_del_chat() -> FileResponse:
