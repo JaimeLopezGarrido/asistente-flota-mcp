@@ -32,7 +32,7 @@ from asistente import aprobaciones, atencion, memoria
 from asistente.llm import SinProveedorError
 from asistente.prompt import envolver_mensaje
 
-VERSION = '0.17.0'
+VERSION = '0.18.0'
 WEB = Path(__file__).resolve().parent.parent / 'web' / 'index.html'
 AVISO_SIN_PROVEEDOR = 'El asistente no está disponible en este momento. Probá de nuevo en unos minutos.'
 
@@ -105,7 +105,9 @@ def crear_app(ajustes: Ajustes | None = None) -> FastAPI:
             log.error('sesión %s: ningún proveedor respondió: %s', sesion_id[:8], e)
             raise HTTPException(status_code=503, detail=AVISO_SIN_PROVEEDOR) from e
         # Si el historial creció de más, lo viejo se resume y quedan los últimos mensajes tal cual
-        historial, resumen_nuevo = memoria.compactar(res.historial, resumen, limite=ajustes.max_historial)
+        historial, resumen_nuevo = memoria.compactar(
+            res.historial, resumen, limite=ajustes.max_historial, presupuesto=ajustes.presupuesto_historial
+        )
         restantes = sesiones.guardar(sesion_id, historial)
         if resumen_nuevo != resumen:
             memoria.guardar_resumen(sesion_id, resumen_nuevo)

@@ -35,7 +35,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Medir su propio RAG con 20 preguntas de respuesta conocida (directas, de varias secciones, con otras palabras y sin respuesta): correctitud, soporte de la cita y si cada falla es de búsqueda o de respuesta, comparando un cambio por vez
 - ✓ Recordar conversaciones largas sin perder el hilo (resume lo viejo y deja lo reciente) y las preferencias del cliente solo si las acepta, con vencimiento y opción de verlas y borrarlas
 - ✓ Dejar cada reserva en pausa hasta que una persona la apruebe o la rechace desde una bandeja, con decisiones seguras de reintentar y auditadas, y contarle al cliente el estado con su código
-- Próximamente: context engineering avanzado y costos por conversación (L16)
+- ✓ Medir cuántos tokens usa cada mensaje, cuántos salen del caché del proveedor y cuánto costaría en la API paga, con el prompt ordenado para aprovechar el caché y un presupuesto de tokens para el historial
+- Próximamente: servidor MCP con las herramientas del negocio (L17)
 
 ## Arquitectura
 
@@ -72,6 +73,7 @@ flowchart LR
   M[Modelos: Gemini, Groq u Ollama con fallback] -.-> R
   M -.-> P
   M -.-> A
+  A -.->|usage de cada vuelta| CO[Medidor: tokens, caché y US$ por mensaje]
 ```
 
 _(Se actualiza a medida que se suman módulos.)_
@@ -163,6 +165,15 @@ curl -s http://127.0.0.1:8000/reservas/R-1A2B3C4D          # lo mismo, por la AP
 ~~~
 
 Las reservas que deja el asistente quedan pendientes hasta que una persona decide; quién decide sale de OPERADOR en .env. Cada decisión queda en la tabla decisiones (qué, quién, cuándo y por qué). Aprobar y rechazar no están en la API pública porque la demo no tiene login. Decisión: ADR 0018.
+
+## Medir tokens y costos
+
+~~~bash
+python -m scripts.medir_costos                   # tokens, caché y US$ por turno (Groq)
+python -m scripts.medir_costos --romper-cache    # el error clásico, para comparar
+~~~
+
+Cada llamada devuelve usage; asistente/costos.py lo suma por mensaje y lo pasa a dólares con la tabla PRECIOS (con fecha de verificación). Lo estable va primero en el prompt y lo que cambia (fecha y memoria) al final, para que el proveedor reutilice el caché. El historial se compacta al pasar de MAX_HISTORIAL mensajes o de PRESUPUESTO_HISTORIAL tokens. Decisión: ADR 0019.
 
 ## Ver la base de datos
 
