@@ -32,7 +32,7 @@ from asistente import aprobaciones, atencion, memoria
 from asistente.llm import SinProveedorError
 from asistente.prompt import envolver_mensaje
 
-VERSION = '0.18.0'
+VERSION = '0.19.0'
 WEB = Path(__file__).resolve().parent.parent / 'web' / 'index.html'
 AVISO_SIN_PROVEEDOR = 'El asistente no está disponible en este momento. Probá de nuevo en unos minutos.'
 
