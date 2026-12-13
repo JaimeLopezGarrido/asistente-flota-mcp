@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.18.0 · 2026-12-04
+
+- Medidor de costos (L16, asistente/costos.py): el agente suma el usage de cada vuelta (entrada, leídos del caché y salida), lo devuelve en ResultadoAgente.uso y deja una línea de log por mensaje con el costo estimado en la API paga, según una tabla de precios fechada.
+- Orden del prompt para el caché: la fecha pasó al final de prompts/agente.md (lo estable primero). python -m scripts.medir_costos muestra tokens y caché por turno con el modelo real; --romper-cache reproduce el error de poner algo cambiante al principio.
+- Presupuesto de tokens del historial (PRESUPUESTO_HISTORIAL, 2500 por defecto): se compacta con lo que llegue primero, MAX_HISTORIAL mensajes o el presupuesto. 11 tests nuevos sin red y ADR 0019.
+
 ## 0.17.0 · 2026-12-02
 
 - Aprobación humana (L15, asistente/aprobaciones.py): las reservas quedan pendientes hasta que un operador las aprueba o las rechaza desde la bandeja (python -m scripts.bandeja), la más vieja primero.
