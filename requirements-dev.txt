@@ -10,3 +10,5 @@ httpx>=0.27
 fpdf2>=2.8
 # Base vectorial local (L10): todavía no la usa la demo de Vercel
 qdrant-client>=1.15
+# Servidor MCP (L17): SDK oficial v2. Corre en tu Mac para Claude Code y otros hosts; la demo de Vercel no lo usa
+mcp>=2.3
