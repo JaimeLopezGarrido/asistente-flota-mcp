@@ -32,6 +32,7 @@ class Ajustes:
     max_pedidos_por_minuto: int = 10
     max_sesiones: int = 500
     max_historial: int = 20
+    presupuesto_historial: int = 2500  # L16: tokens estimados del historial antes de compactar
 
     @classmethod
     def desde_entorno(cls) -> 'Ajustes':
@@ -44,4 +45,5 @@ class Ajustes:
             max_pedidos_por_minuto=_entero('MAX_PEDIDOS_POR_MINUTO', base.max_pedidos_por_minuto),
             max_sesiones=_entero('MAX_SESIONES', base.max_sesiones),
             max_historial=_entero('MAX_HISTORIAL', base.max_historial),
+            presupuesto_historial=_entero('PRESUPUESTO_HISTORIAL', base.presupuesto_historial),
         )

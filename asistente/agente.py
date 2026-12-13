@@ -16,12 +16,13 @@ import os
 import re
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 from openai import OpenAI
 
+from asistente.costos import Uso, describir, uso_de
 from asistente.herramientas import HERRAMIENTAS, HERRAMIENTAS_DE_ESCRITURA, ejecutar
 from asistente.llm import SinProveedorError
 from asistente.prompt import envolver_mensaje
@@ -74,6 +75,7 @@ class ResultadoAgente:
     vueltas: int
     segundos: float
     historial: list[dict]
+    uso: Uso = field(default_factory=Uso)  # L16: tokens y caché de todas las vueltas
 
 
 def cargar_instrucciones(fecha: date | None = None) -> str:
@@ -181,6 +183,7 @@ def _bucle(
     llamadas: list[dict],
     max_vueltas: int,
     mensaje_cliente: str,
+    uso: Uso,
 ) -> tuple[str, int]:
     """El loop de herramientas: pedir, ejecutar, devolver, hasta que el modelo responda con texto."""
     preparados: set[str] = set()  # borradores creados en ESTE pedido: el cliente todavía no los vio
@@ -188,6 +191,7 @@ def _bucle(
         r = cliente.chat.completions.create(
             model=modelo, messages=mensajes, tools=HERRAMIENTAS, temperature=0.2
         )
+        uso.sumar(uso_de(r))  # L16: cada vuelta reenvía todo el contexto; acá se ve cuánto
         mensaje = r.choices[0].message
         if not mensaje.tool_calls:
             texto = (mensaje.content or '').strip()
@@ -233,14 +237,16 @@ def conversar(
     for nombre in (n.strip() for n in orden):
         inicio = time.perf_counter()
         llamadas: list[dict] = []
+        uso = Uso()
         try:
             cliente, modelo = crear_cliente(nombre)
-            texto, vueltas = _bucle(cliente, modelo, list(base), llamadas, max_vueltas, mensaje)
+            texto, vueltas = _bucle(cliente, modelo, list(base), llamadas, max_vueltas, mensaje, uso)
         except Exception as e:  # noqa: BLE001 (red, cuota, clave o loop -> siguiente)
             log.warning('%s falló: %s', nombre, e)
             errores.append(f'{nombre}: {type(e).__name__}')
             continue
         historial_nuevo = [*previos, entrada, {'role': 'assistant', 'content': texto}]
         segundos = time.perf_counter() - inicio
-        return ResultadoAgente(texto, nombre, modelo, llamadas, vueltas, segundos, historial_nuevo)
+        log.info('costo del mensaje con %s: %s', nombre, describir(modelo, uso))
+        return ResultadoAgente(texto, nombre, modelo, llamadas, vueltas, segundos, historial_nuevo, uso)
     raise SinProveedorError('Ningún proveedor respondió: ' + '; '.join(errores))

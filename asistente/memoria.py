@@ -17,6 +17,7 @@ import re
 from collections.abc import Callable
 
 from asistente import agente, base
+from asistente.costos import estimar_tokens
 from asistente.llm import SinProveedorError
 
 log = logging.getLogger(__name__)
@@ -109,16 +110,19 @@ def compactar(
     limite: int,
     resumidor: Resumidor | None = None,
     conservar: int = CONSERVAR,
+    presupuesto: int | None = None,
 ) -> tuple[list[dict], str]:
-    """Si el historial pasa de `limite` mensajes, resume los viejos y deja los últimos tal cual.
+    """Si el historial pasa de `limite` mensajes o de `presupuesto` tokens, resume los viejos.
 
     Devuelve (historial para guardar, resumen). Si no se puede resumir, devuelve todo como estaba:
     el recorte de siempre (api/sesiones.py) sigue funcionando como red.
     """
-    if len(historial) <= limite:
+    tokens = estimar_tokens(historial)
+    if len(historial) <= limite and (presupuesto is None or tokens <= presupuesto):
         return historial, resumen
+    log.info('memoria: %d mensajes y ~%d tokens: toca compactar', len(historial), tokens)
     conservar = min(conservar, limite)  # nunca más recientes de los que entran en la base
-    corte = len(historial) - conservar
+    corte = max(len(historial) - conservar, 1)  # L16: por tokens puede tocar con pocos mensajes
     while corte < len(historial) and historial[corte].get('role') != 'user':
         corte += 1  # los recientes empiezan siempre en un mensaje del cliente
     viejos, recientes = historial[:corte], historial[corte:]
