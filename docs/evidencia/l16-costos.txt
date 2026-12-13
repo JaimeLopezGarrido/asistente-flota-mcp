@@ -1,0 +1,4 @@
+Medición (prompt ordenado), proveedores: groq
+turno  llamadas  entrada  del caché  salida  US$ (API paga)
+    1         2     4317          0     256     0.00083
+ERROR en el turno 2: Ningún proveedor respondió: groq: RateLimitError
