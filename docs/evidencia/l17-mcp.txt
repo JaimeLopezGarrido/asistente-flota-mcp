@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.9, pytest-9.2.0, pluggy-1.7.0 -- /Users/jaimelopezgarrido/Desktop/PROYECTOS_IA/asistente-flota-mcp/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/jaimelopezgarrido/Desktop/PROYECTOS_IA/asistente-flota-mcp
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 7 items
+
+tests/test_servidor_mcp.py::test_expone_solo_las_herramientas_de_lectura PASSED [ 14%]
+tests/test_servidor_mcp.py::test_el_esquema_sale_de_los_tipos PASSED     [ 28%]
+tests/test_servidor_mcp.py::test_llamar_una_herramienta PASSED           [ 42%]
+tests/test_servidor_mcp.py::test_un_error_del_negocio_vuelve_como_is_error PASSED [ 57%]
+tests/test_servidor_mcp.py::test_un_argumento_fuera_del_enum_se_rechaza PASSED [ 71%]
+tests/test_servidor_mcp.py::test_el_recurso_de_politicas PASSED          [ 85%]
+tests/test_servidor_mcp.py::test_el_prompt_arma_el_pedido PASSED         [100%]
+
+============================== 7 passed in 0.41s ===============================
+
+== Uso real desde Claude Code (claude -p, 2026-12-13): cada línea → es una llamada MCP tools/call a este servidor
+Pregunta: "Usando el servidor rentadora: ¿qué SUV hay libres del 10 al 14 de enero de 2027, y cuánto sale el más barato con mascota?"
+→ llamó ToolSearch {"query": "select:mcp__rentadora__buscar_disponibilidad,mcp__rentadora__cotizar"}
+→ llamó mcp__rentadora__buscar_disponibilidad {"desde": "2027-01-10", "hasta": "2027-01-14", "categoria": "suv"}
+→ llamó mcp__rentadora__cotizar {"auto_id": "A04", "desde": "2027-01-10", "hasta": "2027-01-14", "mascota": true}
+→ llamó mcp__rentadora__cotizar {"auto_id": "A03", "desde": "2027-01-10", "hasta": "2027-01-14", "mascota": true}
+RESPUESTA: Hay 2 SUV libres del 10 al 14/01/2027 (4 días, todos en temporada alta):
+
+- **A04 Jeep Renegade** (manual, 5 plazas): sale **$404.000 ARS** con mascota y es el más barato. Son $364.000 de alquiler más $40.000 por la mascota.
+- **A03 Toyota Corolla Cross** (automática, 5 plazas, puede cruzar a Chile): $445.600 con mascota.
+
+Los dos incluyen 1.200 km y bloquean $500.000 de garantía. El servidor solo consulta precios y disponibilidad, así que no reservé nada.

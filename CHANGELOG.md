@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.19.0 · 2026-12-12
+
+- Servidor MCP (L17, servidor_mcp/servidor.py) con el SDK oficial de Python v2 (MCPServer): expone por stdio las herramientas de lectura del asistente (buscar_disponibilidad, cotizar, consultar_politica, buscar_manual y consultar_reserva), anotadas como de solo lectura, más el resource rentadora://politicas y el prompt cotizar_viaje.
+- Una sola lógica: cada herramienta MCP llama a asistente/herramientas.py y sus errores vuelven como isError. Las de escritura no se exponen.
+- Conectado y probado en Claude Code (claude mcp add). 7 tests nuevos con el cliente del SDK en memoria, sin red, y ADR 0020.
+
 ## 0.18.0 · 2026-12-04
 
 - Medidor de costos (L16, asistente/costos.py): el agente suma el usage de cada vuelta (entrada, leídos del caché y salida), lo devuelve en ResultadoAgente.uso y deja una línea de log por mensaje con el costo estimado en la API paga, según una tabla de precios fechada.

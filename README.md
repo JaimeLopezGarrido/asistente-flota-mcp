@@ -36,7 +36,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Recordar conversaciones largas sin perder el hilo (resume lo viejo y deja lo reciente) y las preferencias del cliente solo si las acepta, con vencimiento y opción de verlas y borrarlas
 - ✓ Dejar cada reserva en pausa hasta que una persona la apruebe o la rechace desde una bandeja, con decisiones seguras de reintentar y auditadas, y contarle al cliente el estado con su código
 - ✓ Medir cuántos tokens usa cada mensaje, cuántos salen del caché del proveedor y cuánto costaría en la API paga, con el prompt ordenado para aprovechar el caché y un presupuesto de tokens para el historial
-- Próximamente: servidor MCP con las herramientas del negocio (L17)
+- ✓ Usar sus herramientas de consulta desde Claude Code, Claude Desktop, Cursor u otro host compatible, como servidor MCP (solo lectura, por stdio)
+- Próximamente: cliente MCP propio y servidores externos (L18)
 
 ## Arquitectura
 
@@ -74,6 +75,8 @@ flowchart LR
   M -.-> P
   M -.-> A
   A -.->|usage de cada vuelta| CO[Medidor: tokens, caché y US$ por mensaje]
+  HOST[Claude Code u otro host MCP] -->|stdio: tools/list y tools/call| SM[servidor_mcp: 5 herramientas de lectura, 1 resource y 1 prompt]
+  SM -->|mismas funciones que el agente| T
 ```
 
 _(Se actualiza a medida que se suman módulos.)_
@@ -175,6 +178,16 @@ python -m scripts.medir_costos --romper-cache    # el error clásico, para compa
 
 Cada llamada devuelve usage; asistente/costos.py lo suma por mensaje y lo pasa a dólares con la tabla PRECIOS (con fecha de verificación). Lo estable va primero en el prompt y lo que cambia (fecha y memoria) al final, para que el proveedor reutilice el caché. El historial se compacta al pasar de MAX_HISTORIAL mensajes o de PRESUPUESTO_HISTORIAL tokens. Decisión: ADR 0019.
 
+## Usar las herramientas por MCP
+
+~~~bash
+claude mcp add --env PYTHONPATH="$PWD" --transport stdio rentadora -- "$PWD/.venv/bin/python" -m servidor_mcp.servidor
+claude mcp list                                  # rentadora: ... ✔ Connected
+python -m pytest tests/test_servidor_mcp.py -v  # el protocolo con un cliente en memoria
+~~~
+
+servidor_mcp/servidor.py expone por MCP (SDK oficial v2, stdio) las herramientas de lectura del asistente, el resource rentadora://politicas y el prompt cotizar_viaje. Cada herramienta llama a la misma función que usa el agente. Las de escritura no se exponen. Decisión: ADR 0020.
+
 ## Ver la base de datos
 
 ~~~bash
@@ -225,7 +238,9 @@ Cada ítem es una issue; se cierra con el commit que la resuelve (`Closes #N`).
 - [x] L15 · Humano en el medio: aprobaciones y acciones seguras
 - [x] E1 · Sprint: el chatbot como API web con FastAPI
 - [x] E2 a E4 · Sprints: RAG simple con citas, interfaz web y demo pública en Vercel
-- [ ] … (memoria, evals y seguridad)
+- [x] L16 · Context engineering avanzado y costos por conversación
+- [x] L17 · MCP 1: servidor con las herramientas del negocio
+- [ ] … (cliente MCP, LangGraph, evals, observabilidad y seguridad)
 
 ## Decisiones
 
