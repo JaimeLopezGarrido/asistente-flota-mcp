@@ -1,0 +1,33 @@
+servidor MCP rentadora: escuchando por stdio
+WARNING asistente.cliente_mcp: hora__get_time_ago no está en PERMITIDAS: no llega al modelo
+servidor MCP rentadora: escuchando por stdio
+servidor MCP rentadora: escuchando por stdio
+herramienta cotizar -> error esperable
+Tool 'cotizar' failed: 'Error executing tool cotizar: hasta (devolución) tiene que ser posterior a desde (retiro)'
+WARNING asistente.cliente_mcp: pedido de herramienta no permitida: hora__get_time_ago
+Menú para el modelo: 7 herramientas por MCP
+  - rentadora__buscar_disponibilidad(desde, hasta, categoria, cruce_chile)
+  - rentadora__cotizar(auto_id, desde, hasta, retiro_aeropuerto, mascota, cruce_chile)
+  - rentadora__consultar_politica(politica_id)
+  - rentadora__buscar_manual(consulta)
+  - rentadora__consultar_reserva(reserva_id)
+  - hora__get_current_time(timezone)
+  - hora__convert_time(source_timezone, time, target_timezone)
+
+hora__get_current_time -> {"timezone": "America/Argentina/Buenos_Aires", "datetime": "2026-12-28T11:01:27-03:00", "day_of_week": "Monday", "is_dst": false}
+
+rentadora__consultar_politica -> {"id": "P6", "texto": "Cruce a Chile: se necesita un permiso notarial que gestiona la empresa. Pedirlo con al menos 72 horas hábiles de anticipación. Costo $ 120.000, incluye el seguro obligatorio para Chile."}
+
+rentadora__cotizar -> {"error": "Error executing tool cotizar: hasta (devolución) tiene que ser posterior a desde (retiro)"}
+
+hora__get_time_ago -> {"error": "herramienta no permitida: hora__get_time_ago"}
+
+--- Paso 5.2: el agente como host MCP con el modelo (28/12/2026) ---
+$ HERRAMIENTAS_VIA=mcp python -m scripts.chat --una '¿Qué hora es en Bariloche y qué SUV hay libres del 10 al 14 de enero de 2027?'
+WARNING asistente.agente: gemini falló: Error code: 503
+   [herramienta] hora__get_current_time({'timezone': 'America/Argentina/Buenos_Aires'}) -> ok
+   [herramienta] rentadora__buscar_disponibilidad({'categoria': 'suv', 'desde': '2027-01-10', 'hasta': '2027-01-14'}) -> ok
+Asistente (groq, 3 vueltas, 3.3 s): Son las 11:02:45 en Bariloche.
+SUV disponibles del 10 al 14 de enero de 2027:
+- A03: Toyota Corolla Cross (puede cruzar Chile).
+- A04: Jeep Renegade.

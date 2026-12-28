@@ -1,0 +1,3 @@
+# Servidores MCP externos (L18): cada uno en .venv-externos, con la versión FIJADA a propósito.
+# Subir una versión es una decisión: leé qué cambió antes (defensa contra el rug pull).
+mcp-server-time==2026.12.5

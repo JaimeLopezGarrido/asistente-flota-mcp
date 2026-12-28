@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.20.0 · 2026-12-28
+
+- Cliente MCP propio (L18, asistente/cliente_mcp.py): un cliente por servidor con el SDK oficial v2, tools/list paginado con tope, traducción de inputSchema al formato del modelo y ruteo por el prefijo servidor__herramienta. Lista de permitidas en el host.
+- Interruptor HERRAMIENTAS_VIA (directo por defecto, o mcp): el agente usa sus herramientas de lectura por MCP; reservar sigue directo detrás de la puerta de escritura.
+- Servidor externo oficial de solo lectura (mcp-server-time 2026.12.5) en su propio entorno, con la versión fijada en requirements-externos.txt y sin claves.
+- scripts/probar_mcp.py, 9 tests nuevos con servidores en memoria (sin red) y ADR 0021.
+
 ## 0.19.0 · 2026-12-12
 
 - Servidor MCP (L17, servidor_mcp/servidor.py) con el SDK oficial de Python v2 (MCPServer): expone por stdio las herramientas de lectura del asistente (buscar_disponibilidad, cotizar, consultar_politica, buscar_manual y consultar_reserva), anotadas como de solo lectura, más el resource rentadora://politicas y el prompt cotizar_viaje.
