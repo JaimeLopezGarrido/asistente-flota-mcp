@@ -42,6 +42,11 @@ NEGATIVO = re.compile(r'\b(no|pero|esper[aá]|todav[ií]a|cancel\w*|cambi\w*)\b'
 
 _POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix='herramienta')
 
+# L18: con HERRAMIENTAS_VIA=mcp, las lecturas llegan por MCP con el nombre servidor__herramienta
+SEPARADOR_MCP = '__'
+# Reservar nunca pasa por MCP: sigue directo, detrás de la puerta de escritura (L06 y L15)
+SOLO_DIRECTAS = frozenset({'preparar_reserva', 'crear_reserva'})
+
 # Proveedor: (URL base compatible con OpenAI, variable de la clave, variable del modelo, modelo por defecto)
 PROVEEDORES = {
     'gemini': (
@@ -108,6 +113,25 @@ def cliente_confirmo(mensaje: str) -> bool:
     return bool(AFIRMATIVO.search(mensaje)) and not NEGATIVO.search(mensaje)
 
 
+def herramientas_via() -> str:
+    """Por dónde llegan las herramientas de lectura: 'directo' (por defecto) o 'mcp' (L18)."""
+    return os.environ.get('HERRAMIENTAS_VIA', 'directo').strip().lower()
+
+
+def menu_de_herramientas() -> list[dict]:
+    """El menú que ve el modelo. Con HERRAMIENTAS_VIA=mcp, las lecturas salen del cliente MCP."""
+    if herramientas_via() != 'mcp':
+        return HERRAMIENTAS
+    from asistente import cliente_mcp  # import tardío: mcp no está en requirements.txt (Vercel)
+
+    remotas = list(cliente_mcp.catalogo())
+    if not remotas:  # ningún servidor respondió: seguimos con las funciones directas
+        log.warning('sin herramientas MCP: uso las funciones directas')
+        return HERRAMIENTAS
+    directas = [t for t in HERRAMIENTAS if t['function']['name'] in SOLO_DIRECTAS]
+    return [*remotas, *directas]
+
+
 def _argumentos(tc) -> dict | None:
     """Los argumentos de un tool_call como dict, o None si no son un objeto JSON válido."""
     try:
@@ -122,6 +146,10 @@ def _correr(nombre: str, argumentos: dict | None) -> dict:
     if argumentos is None:
         return {'error': 'los argumentos no son un objeto JSON válido'}
     try:
+        if herramientas_via() == 'mcp' and SEPARADOR_MCP in nombre:  # L18: va por el cliente MCP
+            from asistente import cliente_mcp
+
+            return cliente_mcp.llamar(nombre, argumentos)
         return json.loads(ejecutar(nombre, argumentos))
     except Exception:  # un bug en una herramienta no puede tumbar la conversación
         log.exception('falla inesperada en la herramienta %s', nombre)
@@ -187,9 +215,10 @@ def _bucle(
 ) -> tuple[str, int]:
     """El loop de herramientas: pedir, ejecutar, devolver, hasta que el modelo responda con texto."""
     preparados: set[str] = set()  # borradores creados en ESTE pedido: el cliente todavía no los vio
+    menu = menu_de_herramientas()  # L18: directo o por MCP, según HERRAMIENTAS_VIA
     for vuelta in range(1, max_vueltas + 1):
         r = cliente.chat.completions.create(
-            model=modelo, messages=mensajes, tools=HERRAMIENTAS, temperature=0.2
+            model=modelo, messages=mensajes, tools=menu, temperature=0.2
         )
         uso.sumar(uso_de(r))  # L16: cada vuelta reenvía todo el contexto; acá se ve cuánto
         mensaje = r.choices[0].message
