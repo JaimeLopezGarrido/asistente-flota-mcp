@@ -37,7 +37,8 @@ _(GIF o video de la demo: se agrega al cerrar el proyecto)_
 - ✓ Dejar cada reserva en pausa hasta que una persona la apruebe o la rechace desde una bandeja, con decisiones seguras de reintentar y auditadas, y contarle al cliente el estado con su código
 - ✓ Medir cuántos tokens usa cada mensaje, cuántos salen del caché del proveedor y cuánto costaría en la API paga, con el prompt ordenado para aprovechar el caché y un presupuesto de tokens para el historial
 - ✓ Usar sus herramientas de consulta desde Claude Code, Claude Desktop, Cursor u otro host compatible, como servidor MCP (solo lectura, por stdio)
-- Próximamente: cliente MCP propio y servidores externos (L18)
+- ✓ Funcionar como host MCP: usar sus herramientas por MCP y sumar un servidor externo de solo lectura, con espacio de nombres y lista de permitidas (HERRAMIENTAS_VIA=mcp)
+- Próximamente: cierre del proyecto con README final, demo y release v1.0.0 (L19)
 
 ## Arquitectura
 
@@ -77,6 +78,9 @@ flowchart LR
   A -.->|usage de cada vuelta| CO[Medidor: tokens, caché y US$ por mensaje]
   HOST[Claude Code u otro host MCP] -->|stdio: tools/list y tools/call| SM[servidor_mcp: 5 herramientas de lectura, 1 resource y 1 prompt]
   SM -->|mismas funciones que el agente| T
+  A -.->|HERRAMIENTAS_VIA=mcp| CM[cliente_mcp: un cliente por servidor, prefijo servidor__ y lista de permitidas]
+  CM -->|stdio: tools/list y tools/call| SM
+  CM -->|stdio, entorno aparte, sin claves| EXT[mcp-server-time: servidor externo de solo lectura]
 ```
 
 _(Se actualiza a medida que se suman módulos.)_
@@ -188,6 +192,17 @@ python -m pytest tests/test_servidor_mcp.py -v  # el protocolo con un cliente en
 
 servidor_mcp/servidor.py expone por MCP (SDK oficial v2, stdio) las herramientas de lectura del asistente, el resource rentadora://politicas y el prompt cotizar_viaje. Cada herramienta llama a la misma función que usa el agente. Las de escritura no se exponen. Decisión: ADR 0020.
 
+## El agente como host MCP
+
+~~~bash
+python -m venv .venv-externos && .venv-externos/bin/python -m pip install -r requirements-externos.txt
+python -m scripts.probar_mcp      # menú con prefijos, ruteo y lista de permitidas, sin LLM
+HERRAMIENTAS_VIA=mcp python -m scripts.chat --una '¿Qué hora es y qué SUV hay del 10 al 14 de enero de 2027?'
+python -m pytest tests/test_cliente_mcp.py -v
+~~~
+
+asistente/cliente_mcp.py conecta por stdio el servidor propio y mcp-server-time (externo oficial, solo lectura, versión fijada, sin claves), traduce sus herramientas al formato del modelo con el prefijo servidor__ y solo deja pasar las de la lista de permitidas. Por defecto el agente usa las funciones directas (más rápido; la demo de Vercel no instala mcp). Decisión: ADR 0021.
+
 ## Ver la base de datos
 
 ~~~bash
@@ -240,7 +255,8 @@ Cada ítem es una issue; se cierra con el commit que la resuelve (`Closes #N`).
 - [x] E2 a E4 · Sprints: RAG simple con citas, interfaz web y demo pública en Vercel
 - [x] L16 · Context engineering avanzado y costos por conversación
 - [x] L17 · MCP 1: servidor con las herramientas del negocio
-- [ ] … (cliente MCP, LangGraph, evals, observabilidad y seguridad)
+- [x] L18 · MCP 2: cliente propio y servidores externos
+- [ ] L19 · Cierre: README final, demo y release v1.0.0
 
 ## Decisiones
 
