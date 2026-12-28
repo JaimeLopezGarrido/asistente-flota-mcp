@@ -1,5 +1,16 @@
 # Cambios
 
+## 1.0.0 · 2026-12-28
+
+Primera versión estable: cierre del proyecto.
+
+- README final: problema, demo con GIF, capacidades con el lugar donde anda cada una, arquitectura, resultados de la evaluación, decisiones y límites.
+- Se quitaron del README el flujo de n8n y Docker, que no forman parte del repo.
+- Los comandos por módulo pasaron a docs/guia-de-uso.md.
+- Demo: fechas de ejemplo vigentes y carpetas locales fuera del deploy.
+- scripts/grabar_demo.py graba el GIF con el chat real.
+- Bitácora completa, historia del proyecto, ficha, pitch en español e inglés y guion de demo.
+
 ## 0.20.0 · 2026-12-28
 
 - Cliente MCP propio (L18, asistente/cliente_mcp.py): un cliente por servidor con el SDK oficial v2, tools/list paginado con tope, traducción de inputSchema al formato del modelo y ruteo por el prefijo servidor__herramienta. Lista de permitidas en el host.
